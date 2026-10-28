@@ -5,6 +5,23 @@ import { jsonOk, readJson } from "@/lib/http"
 import type { SessionUser } from "@/lib/permissions"
 import { annotateDecision, listAudit, listDecisions, listNotifications, listRoles, listUsers, saveUser, settingsView, updateRolePermissions, updateSetting } from "@/server/admin"
 import { deviceHistory, listBuildings, listDevices, listLocations, saveDevice, saveLocation } from "@/server/assets"
+import {
+  acknowledgeAlarm,
+  clearAlarm,
+  completeMaintenanceTask,
+  listAlarms,
+  listInspections,
+  listMaintenance,
+  listMeters,
+  listPlant,
+  raiseAlarm,
+  saveInspection,
+  saveMaintenancePlan,
+  saveMaintenanceTask,
+  saveMeter,
+  savePlant,
+  saveReading,
+} from "@/server/building-systems"
 import { commentOnTicket, getTicket, listTickets, reassignTicket, setTicketPriority, transitionTicket } from "@/server/complaints"
 import { dashboard } from "@/server/dashboard"
 import { listFeedback } from "@/server/feedback"
@@ -39,11 +56,11 @@ export async function dispatch(method: string, parts: string[], request: Request
   }
   if (method === "GET" && root === "feedback") {
     allow(user, "feedback.view")
-    return jsonOk(await listFeedback(user, { ...filters(url), rating: numberOrUndefined(url, "rating"), page, pageSize, q }))
+    return jsonOk(await listFeedback(user, { ...filters(url), rating: numberOrUndefined(url, "rating"), maxRating: numberOrUndefined(url, "maxRating"), page, pageSize, q }))
   }
   if (method === "GET" && root === "tickets" && !id) {
     allow(user, "tickets.view")
-    return jsonOk(await listTickets(user, { ...filters(url), page, pageSize, q }))
+    return jsonOk(await listTickets(user, { ...filters(url), page, pageSize, q, open: url.searchParams.get("open") === "1" }))
   }
   if (method === "GET" && root === "tickets" && id && !action) {
     allow(user, "tickets.view")
@@ -269,10 +286,63 @@ export async function dispatch(method: string, parts: string[], request: Request
       allowFreeText: z.boolean(),
       freeTextRequired: z.boolean(),
     }).parse(await readJson(request))
-    const row = body.id
-      ? await prisma.feedbackReason.update({ where: { id: body.id }, data: body })
-      : await prisma.feedbackReason.create({ data: body })
+    const { id, ...data } = body
+    const row = id
+      ? await prisma.feedbackReason.update({ where: { id }, data })
+      : await prisma.feedbackReason.create({ data })
     return jsonOk(row)
+  }
+  if (method === "GET" && root === "plant") {
+    return jsonOk(await listPlant(user))
+  }
+  if (method === "POST" && root === "plant") {
+    const body = z.object({
+      buildingId: z.string(),
+      locationId: z.string().nullable().optional(),
+      code: z.string().min(1),
+      name: z.string().min(1),
+      system: z.enum(["HVAC", "ELECTRICAL", "LIGHTING", "PLUMBING", "VERTICAL_TRANSPORT", "FIRE_INVENTORY", "ACCESS", "VIDEO", "OTHER"]),
+      condition: z.enum(["IN_SERVICE", "OUT_OF_SERVICE", "FAULT"]),
+      areaNote: z.string().nullable().optional(),
+      notes: z.string().nullable().optional(),
+    }).parse(await readJson(request))
+    return jsonOk({ id: await savePlant(user, body, request.headers.get("x-request-id") ?? undefined) })
+  }
+  if (method === "GET" && root === "alarms") return jsonOk(await listAlarms(user))
+  if (method === "POST" && root === "alarms" && !id) {
+    const body = z.object({
+      buildingId: z.string(),
+      assetId: z.string().nullable().optional(),
+      severity: z.enum(["INFO", "WARNING", "CRITICAL"]),
+      message: z.string().min(1).max(500),
+    }).parse(await readJson(request))
+    return jsonOk({ id: await raiseAlarm(user, body, request.headers.get("x-request-id") ?? undefined) })
+  }
+  if (method === "POST" && root === "alarms" && id && action === "ack") return jsonOk({ id: await acknowledgeAlarm(user, id, request.headers.get("x-request-id") ?? undefined) })
+  if (method === "POST" && root === "alarms" && id && action === "clear") return jsonOk({ id: await clearAlarm(user, id, request.headers.get("x-request-id") ?? undefined) })
+  if (method === "GET" && root === "maintenance") return jsonOk(await listMaintenance(user))
+  if (method === "POST" && root === "maintenance" && id === "plans") {
+    const body = z.object({ assetId: z.string(), title: z.string().min(1), everyDays: z.number().int().min(1), nextDue: z.string(), notes: z.string().nullable().optional() }).parse(await readJson(request))
+    return jsonOk({ id: await saveMaintenancePlan(user, body, request.headers.get("x-request-id") ?? undefined) })
+  }
+  if (method === "POST" && root === "maintenance" && id === "tasks") {
+    const body = z.object({ assetId: z.string(), title: z.string().min(1), dueOn: z.string() }).parse(await readJson(request))
+    return jsonOk({ id: await saveMaintenanceTask(user, body, request.headers.get("x-request-id") ?? undefined) })
+  }
+  if (method === "POST" && root === "maintenance" && id && action === "complete") return jsonOk({ id: await completeMaintenanceTask(user, id, request.headers.get("x-request-id") ?? undefined) })
+  if (method === "GET" && root === "meters") return jsonOk(await listMeters(user))
+  if (method === "POST" && root === "meters" && !id) {
+    const body = z.object({ buildingId: z.string(), code: z.string().min(1), name: z.string().min(1), kind: z.enum(["ENERGY", "WATER"]), unit: z.string().min(1) }).parse(await readJson(request))
+    return jsonOk({ id: await saveMeter(user, body, request.headers.get("x-request-id") ?? undefined) })
+  }
+  if (method === "POST" && root === "meters" && id === "readings") {
+    const body = z.object({ meterId: z.string(), value: z.number(), readAt: z.string(), note: z.string().nullable().optional() }).parse(await readJson(request))
+    return jsonOk({ id: await saveReading(user, body, request.headers.get("x-request-id") ?? undefined) })
+  }
+  if (method === "GET" && root === "inspections") return jsonOk(await listInspections(user))
+  if (method === "POST" && root === "inspections") {
+    const body = z.object({ locationId: z.string(), result: z.enum(["PASS", "ATTENTION", "FAIL"]), notes: z.string().min(1), inspectedAt: z.string() }).parse(await readJson(request))
+    return jsonOk({ id: await saveInspection(user, body, request.headers.get("x-request-id") ?? undefined) })
   }
   throw new AppError(404, "NOT_FOUND", "Unknown API route.")
 }

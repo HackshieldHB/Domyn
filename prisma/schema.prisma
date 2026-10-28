@@ -124,6 +124,11 @@ model User {
   decisionNotes DecisionHistory[]
   importBatches ImportBatch[]
   assignmentsCreated PlannedAssignment[] @relation("AssignmentCreator")
+  ackedAlarms BuildingAlarm[] @relation("AlarmAcknowledger")
+  clearedAlarms BuildingAlarm[] @relation("AlarmClearer")
+  meterReadings MeterReading[]
+  inspections Inspection[]
+  closedMaintenance MaintenanceTask[] @relation("MaintenanceCloser")
 }
 
 model Role {
@@ -195,8 +200,11 @@ model Building {
   active    Boolean            @default(true)
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
-  floors    Floor[]
-  access    UserAreaAccess[]
+  floors      Floor[]
+  access      UserAreaAccess[]
+  plantAssets PlantAsset[]
+  alarms      BuildingAlarm[]
+  meters      UtilityMeter[]
 }
 
 model Floor {
@@ -235,6 +243,8 @@ model RestroomLocation {
   groups            ComplaintGroup[]
   slaConfigurations SlaConfiguration[]
   access            UserAreaAccess[]
+  plantAssets       PlantAsset[]
+  inspections       Inspection[]
 
   @@index([floorId])
 }
@@ -735,4 +745,165 @@ model ImportBatch {
 model Counter {
   key   String @id
   value Int    @default(0)
+}
+
+enum PlantSystem {
+  HVAC
+  ELECTRICAL
+  LIGHTING
+  PLUMBING
+  VERTICAL_TRANSPORT
+  FIRE_INVENTORY
+  ACCESS
+  VIDEO
+  OTHER
+}
+
+enum AssetCondition {
+  IN_SERVICE
+  OUT_OF_SERVICE
+  FAULT
+}
+
+enum AlarmSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+enum MeterKind {
+  ENERGY
+  WATER
+}
+
+enum MaintenanceState {
+  DUE
+  DONE
+  SKIPPED
+}
+
+enum InspectionResult {
+  PASS
+  ATTENTION
+  FAIL
+}
+
+model PlantAsset {
+  id         String         @id @default(cuid())
+  buildingId String
+  locationId String?
+  code       String
+  name       String
+  system     PlantSystem
+  condition  AssetCondition @default(IN_SERVICE)
+  areaNote   String?
+  notes      String?
+  active     Boolean        @default(true)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  building   Building       @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  location   RestroomLocation? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  alarms     BuildingAlarm[]
+  plans      MaintenancePlan[]
+  tasks      MaintenanceTask[]
+
+  @@unique([buildingId, code])
+  @@index([buildingId])
+}
+
+model BuildingAlarm {
+  id               String         @id @default(cuid())
+  buildingId       String
+  assetId          String?
+  severity         AlarmSeverity
+  message          String
+  source           String         @default("MANUAL")
+  raisedAt         DateTime       @default(now())
+  acknowledgedAt   DateTime?
+  acknowledgedById String?
+  clearedAt        DateTime?
+  clearedById      String?
+  building         Building       @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  asset            PlantAsset?    @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  acknowledgedBy   User?          @relation("AlarmAcknowledger", fields: [acknowledgedById], references: [id], onDelete: SetNull)
+  clearedBy        User?          @relation("AlarmClearer", fields: [clearedById], references: [id], onDelete: SetNull)
+
+  @@index([buildingId, raisedAt])
+}
+
+model MaintenancePlan {
+  id        String   @id @default(cuid())
+  assetId   String
+  title     String
+  everyDays Int
+  nextDue   DateTime
+  active    Boolean  @default(true)
+  notes     String?
+  createdAt DateTime @default(now())
+  asset     PlantAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  tasks     MaintenanceTask[]
+
+  @@index([assetId])
+}
+
+model MaintenanceTask {
+  id         String            @id @default(cuid())
+  assetId    String
+  planId     String?
+  title      String
+  state      MaintenanceState  @default(DUE)
+  dueOn      DateTime
+  completedAt DateTime?
+  notes      String?
+  closedById String?
+  createdAt  DateTime          @default(now())
+  asset      PlantAsset        @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  plan       MaintenancePlan?  @relation(fields: [planId], references: [id], onDelete: SetNull)
+  closedBy   User?             @relation("MaintenanceCloser", fields: [closedById], references: [id], onDelete: SetNull)
+
+  @@index([assetId, dueOn])
+}
+
+model UtilityMeter {
+  id         String         @id @default(cuid())
+  buildingId String
+  code       String
+  name       String
+  kind       MeterKind
+  unit       String
+  active     Boolean        @default(true)
+  createdAt  DateTime       @default(now())
+  building   Building       @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  readings   MeterReading[]
+
+  @@unique([buildingId, code])
+  @@index([buildingId])
+}
+
+model MeterReading {
+  id           String       @id @default(cuid())
+  meterId      String
+  value        Float
+  readAt       DateTime
+  note         String?
+  recordedById String?
+  createdAt    DateTime     @default(now())
+  meter        UtilityMeter @relation(fields: [meterId], references: [id], onDelete: Cascade)
+  recordedBy   User?        @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@index([meterId, readAt])
+}
+
+model Inspection {
+  id          String            @id @default(cuid())
+  locationId  String
+  result      InspectionResult
+  notes       String
+  inspectedAt DateTime
+  inspectorId String?
+  createdAt   DateTime          @default(now())
+  location    RestroomLocation  @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  inspector   User?             @relation(fields: [inspectorId], references: [id], onDelete: SetNull)
+
+  @@index([locationId, inspectedAt])
 }

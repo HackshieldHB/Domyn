@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useResource } from "@/lib/client"
-import { Button, ErrorNote, Loading, useToast } from "@/components/ui"
+import { Button, ErrorNote, Loading, Masthead, useToast } from "@/components/ui"
 
 export default function ReportsPage() {
   const { data, error, loading } = useResource<Array<{ id: string; name: string }>>("/api/v1/reports")
@@ -11,10 +11,10 @@ export default function ReportsPage() {
   const toast = useToast()
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-3"><div><p className="kicker">Exports</p><h1 className="text-lg font-semibold">Reports</h1><p className="text-[13px] text-muted">Each file contains only records this account can access.</p></div><div className="flex gap-2"><input className="control" type="date" value={from} onChange={(event) => setFrom(event.target.value)} aria-label="From" /><input className="control" type="date" value={to} onChange={(event) => setTo(event.target.value)} aria-label="To" /></div></div>
+      <Masthead kicker="Exports" title="Reports" subtitle="Each file contains only records this account can access." actions={<div className="flex gap-2 rounded-[10px] border border-line bg-surface px-3 py-2"><label className="field"><span>From</span><input className="control" type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label><label className="field"><span>To</span><input className="control" type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label></div>} />
       {loading ? <Loading /> : null}
       {error ? <ErrorNote message={error} /> : null}
-      <div className="divide-y divide-line border-y border-line bg-surface">
+      <div className="divide-y divide-line overflow-hidden rounded-xl border border-line">
         {data?.map((report) => (
           <div key={report.id} className="flex items-center justify-between px-3 py-2">
             <span className="text-[13px]">{report.name}</span>

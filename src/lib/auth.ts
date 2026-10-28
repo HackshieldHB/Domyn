@@ -65,7 +65,7 @@ export async function startSession(userId: string, request: Request) {
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: process.env.NODE_ENV === "production" || request.headers.get("x-forwarded-proto") === "https",
     path: "/",
     maxAge: hours * 3600,
   })

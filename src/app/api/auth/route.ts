@@ -67,7 +67,8 @@ export async function POST(request: Request) {
     const body = z.object({ email: z.string().email(), password: z.string().min(1) }).parse(await readJson(request))
     const user = await authenticate(body.email, body.password)
     await startSession(user.id, request)
-    return jsonOk({ id: user.id, name: user.name })
+    const role = await prisma.role.findUnique({ where: { id: user.roleId }, select: { key: true } })
+    return jsonOk({ id: user.id, name: user.name, roleKey: role?.key ?? "" })
   } catch (error) {
     return handleError(error)
   }

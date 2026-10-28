@@ -231,8 +231,9 @@ export async function annotateDecision(actor: Actor, id: string, note: string, s
 export async function listNotifications(actor: Actor, page: number, pageSize: number) {
   if (!actor.permissions.includes("notifications.view")) throw new AppError(403, "FORBIDDEN", "You do not have access to this action.")
   const where = { ticket: { location: await accessibleLocationFilter(actor) } }
-  const [total, rows] = await Promise.all([
+  const [total, attention, rows] = await Promise.all([
     prisma.notification.count({ where }),
+    prisma.notification.count({ where: { AND: [where, { status: { in: ["PENDING", "FAILED"] } }] } }),
     prisma.notification.findMany({
       where,
       include: { ticket: { select: { reference: true, id: true } }, attempts: { orderBy: { attemptedAt: "desc" } }, recipients: true },
@@ -245,6 +246,7 @@ export async function listNotifications(actor: Actor, page: number, pageSize: nu
     page,
     pageSize,
     total,
+    attention,
     provider: process.env.WHATSAPP_PROVIDER === "whatsapp" ? "whatsapp" : "sandbox",
     items: rows.map((row) => ({
       id: row.id,

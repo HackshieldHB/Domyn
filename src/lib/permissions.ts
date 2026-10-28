@@ -44,6 +44,16 @@ export const PERMISSIONS: Array<[string, string]> = [
   ["settings.manage", "Manage system settings"],
   ["decisions.view", "View the pending-decision register"],
   ["decisions.manage", "Annotate the pending-decision register"],
+  ["plant.view", "View plant and equipment records"],
+  ["plant.manage", "Maintain plant and equipment records"],
+  ["alarms.view", "View building alarm records"],
+  ["alarms.manage", "Record, acknowledge, and clear building alarms"],
+  ["maintenance.view", "View maintenance plans and tasks"],
+  ["maintenance.manage", "Maintain service plans and tasks"],
+  ["meters.view", "View utility meters and readings"],
+  ["meters.manage", "Record meters and manual readings"],
+  ["inspections.view", "View location inspections"],
+  ["inspections.manage", "Record location inspections"],
 ]
 
 export const ROLE_KEYS = ["ADMIN", "SUPERVISOR", "STAFF", "MANAGEMENT"] as const
@@ -72,6 +82,11 @@ export function permissionsForRole(roleKey: string) {
     "reports.export",
     "audit.view",
     "decisions.view",
+    "plant.view",
+    "alarms.view",
+    "maintenance.view",
+    "meters.view",
+    "inspections.view",
   ]
 }
 

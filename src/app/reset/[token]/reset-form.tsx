@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { api } from "@/lib/client"
+import { Mark } from "@/components/mark"
 import { Button, ErrorNote } from "@/components/ui"
 
 export function ResetForm({ token }: { token: string }) {
@@ -18,7 +19,7 @@ export function ResetForm({ token }: { token: string }) {
           router.push("/login")
         } catch (reason) { setError(reason instanceof Error ? reason.message : "Reset failed.") }
       }}>
-        <p className="kicker">DOMYN</p>
+        <div className="flex items-center gap-2"><Mark className="h-6 w-6" /><p className="kicker">DOMYN</p></div>
         <h1 className="mt-2 text-2xl font-semibold">Choose a new password</h1>
         <label className="field mt-4"><span>New password</span><input className="control" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
         {error ? <div className="mt-3"><ErrorNote message={error} /></div> : null}

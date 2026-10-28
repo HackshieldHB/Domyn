@@ -7,7 +7,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   title: { default: "DOMYN", template: "%s · DOMYN" },
-  description: "DOMYN building operations for satisfaction, service requests, and staff coverage.",
+  description: "DOMYN building operations for service requests, facility work, and tenant experience.",
   robots: { index: false, follow: false },
 }
 
