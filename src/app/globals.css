@@ -1,31 +1,64 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f3f2ee;
+  --background: #f6f3ec;
   --surface: #ffffff;
-  --ink: #17241c;
-  --muted: #5d6a62;
-  --line: #e2e0d8;
-  --accent: #1c6b43;
-  --accent-soft: #e7f3ec;
-  --danger: #8e2f2a;
-  --danger-soft: #f8eceb;
+  --surface-2: #f8f8f6;
+  --hover: #f8f8f6;
+  --ink: #242424;
+  --muted: #686868;
+  --faint: #929292;
+  --line: #eaeaea;
+  --line-strong: #dcdcd8;
+  --accent: #ffd02f;
+  --accent-hover: #f2c21a;
+  --accent-soft: #fff5cc;
+  --accent-subtle: #fffae8;
+  --lime: #d8f56a;
+  --lime-soft: #f0f8d2;
+  --mint: #bdefd8;
+  --mint-soft: #eaf8f0;
+  --lilac: #c9b8ff;
+  --lilac-soft: #f0eaff;
+  --coral: #ff927d;
+  --coral-soft: #fff0eb;
+  --peach: #ffd8b8;
+  --peach-soft: #fff3e8;
+  --danger: #9d2c2c;
+  --danger-soft: #fdecec;
   --warning: #8a5a12;
-  --warning-soft: #f8f1e4;
-  --success: #1c6b43;
-  --success-soft: #e7f3ec;
-  --info: #245c74;
-  --info-soft: #e8f1f5;
+  --warning-soft: #fff6d8;
+  --success: #1f6b3a;
+  --success-soft: #e7f6ec;
+  --info: #3f3a4a;
+  --info-soft: #f0eaff;
+  --shadow: 0 8px 24px rgba(37, 37, 37, 0.06);
 }
 
 @theme inline {
   --color-canvas: var(--background);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-hover: var(--hover);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
+  --color-faint: var(--faint);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-lime: var(--lime);
+  --color-lime-soft: var(--lime-soft);
+  --color-mint: var(--mint);
+  --color-mint-soft: var(--mint-soft);
+  --color-lilac: var(--lilac);
+  --color-lilac-soft: var(--lilac-soft);
+  --color-coral: var(--coral);
+  --color-coral-soft: var(--coral-soft);
+  --color-peach: var(--peach);
+  --color-peach-soft: var(--peach-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-warning: var(--warning);
@@ -68,11 +101,18 @@ a { color: inherit; }
 
 .panel {
   border: 1px solid var(--line);
-  border-radius: 2px;
+  border-radius: 12px;
   background: var(--surface);
+  box-shadow: 0 1px 2px rgba(36, 36, 36, 0.04);
 }
 
-.table-wrap { overflow: auto; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface); }
+.table-wrap {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(36, 36, 36, 0.04);
+}
 table.data { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.data th {
   position: sticky;
@@ -80,29 +120,29 @@ table.data th {
   text-align: left;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
-  background: #f7f6f2;
-  padding: 8px 12px;
+  background: var(--surface-2);
+  padding: 9px 12px;
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
-table.data td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.data td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 table.data tr:last-child td { border-bottom: 0; }
-table.data tbody tr:hover { background: #f7faf8; }
+table.data tbody tr:hover { background: var(--hover); }
 
 .field { display: flex; flex-direction: column; gap: 4px; }
 .field span { color: var(--muted); font-size: 12px; font-weight: 600; }
 .control {
-  height: 32px;
-  border: 1px solid var(--line);
-  border-radius: 2px;
+  height: 34px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
   background: white;
-  padding: 0 8px;
+  padding: 0 10px;
 }
-textarea.control { height: auto; min-height: 72px; padding: 8px; }
-.control:disabled { background: #f3f2ee; color: var(--muted); }
-.control:focus { border-color: var(--accent); }
+textarea.control { height: auto; min-height: 80px; padding: 8px 10px; }
+.control:disabled { background: var(--surface-2); color: var(--muted); }
+.control:focus { border-color: #c9a30d; }
 
 .kicker { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }

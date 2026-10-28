@@ -198,7 +198,7 @@ export async function listTickets(actor: Actor, filters: TicketFilters) {
     prisma.complaintTicket.findMany({
       where,
       include: ticketInclude,
-      orderBy: { receivedAt: "desc" },
+      orderBy: { receivedAt: filters.open ? "asc" : "desc" },
       skip: (filters.page - 1) * filters.pageSize,
       take: filters.pageSize,
     }),
@@ -438,6 +438,7 @@ export type TicketFilters = {
   reasonId?: string
   staffId?: string
   q?: string
+  open?: boolean
   page: number
   pageSize: number
 }
@@ -449,12 +450,21 @@ async function ticketWhere(actor: Actor, filters: TicketFilters, timeZone: strin
   const range = span(from, to, timeZone)
   const location = await accessibleLocationFilter(actor)
   const and: Prisma.ComplaintTicketWhereInput[] = [
-    { receivedAt: { gte: range.start, lt: range.end } },
+    filters.open ? {} : { receivedAt: { gte: range.start, lt: range.end } },
+    filters.open && !filters.status ? { status: { in: ["NEW", "ASSIGNED", "IN_PROGRESS"] } } : {},
     filters.category ? { restroomCategory: filters.category } : {},
     filters.status ? { status: filters.status as TicketStatus } : {},
     filters.staffId ? { assignedStaffId: filters.staffId } : {},
     filters.reasonId ? { reasons: { some: { reasonId: filters.reasonId } } } : {},
-    filters.q ? { reference: { contains: filters.q, mode: "insensitive" } } : {},
+    filters.q
+      ? {
+          OR: [
+            { reference: { contains: filters.q, mode: "insensitive" } },
+            { location: { name: { contains: filters.q, mode: "insensitive" } } },
+            { assignedStaff: { name: { contains: filters.q, mode: "insensitive" } } },
+          ],
+        }
+      : {},
     filters.buildingId ? { location: { floor: { buildingId: filters.buildingId } } } : {},
     filters.locationId ? { locationId: filters.locationId } : {},
   ]

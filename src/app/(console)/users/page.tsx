@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { api, useResource } from "@/lib/client"
-import { Button, ErrorNote, Loading, useToast } from "@/components/ui"
+import { Button, ErrorNote, Loading, Masthead, useToast } from "@/components/ui"
 
 type UserRow = { id: string; name: string; email: string; roleKey: string; roleName: string; active: boolean; areaAccess: Array<{ buildingId: string | null }> }
 
@@ -12,12 +12,10 @@ export default function UsersPage() {
   const [form, setForm] = useState({ name: "", email: "", roleKey: "STAFF", password: "", active: true, buildingIds: "" })
   return (
     <div>
-      <p className="kicker">Access</p>
-      <h1 className="text-lg font-semibold">Users</h1>
-      <p className="mb-3 text-[13px] text-muted">The server rejects unauthorized calls even if a control is visible.</p>
+      <Masthead kicker="Access" title="Users" subtitle="The server rejects unauthorized calls even if a control is visible." />
       {loading ? <Loading /> : null}
       {error ? <ErrorNote message={error} /> : null}
-      <form className="mb-4 grid gap-2 border-y border-line bg-surface px-2 py-2 md:grid-cols-3" onSubmit={async (event) => {
+      <form className="mb-4 grid gap-2 rounded-[10px] border border-line bg-surface px-3 py-3 md:grid-cols-3" onSubmit={async (event) => {
         event.preventDefault()
         try {
           await api("/api/v1/users", { method: "POST", body: JSON.stringify({ ...form, buildingIds: form.buildingIds.split(",").map((item) => item.trim()).filter(Boolean) }) })

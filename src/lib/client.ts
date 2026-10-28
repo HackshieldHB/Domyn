@@ -20,8 +20,9 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function useResource<T>(path: string | null) {
   const [data, setData] = useState<T | null>(null)
+  const [forPath, setForPath] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(Boolean(path))
+  const [errorPath, setErrorPath] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
 
   useEffect(() => {
@@ -31,26 +32,26 @@ export function useResource<T>(path: string | null) {
       .then((result) => {
         if (!active) return
         setData(result)
+        setForPath(path)
         setError(null)
+        setErrorPath(null)
       })
       .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : "The request failed.")
-      })
-      .finally(() => {
-        if (active) setLoading(false)
+        if (!active) return
+        setError(reason instanceof Error ? reason.message : "The request failed.")
+        setErrorPath(path)
       })
     return () => {
       active = false
     }
   }, [path, version])
 
+  const ready = Boolean(path) && forPath === path
+  const failed = Boolean(path) && errorPath === path
   return {
-    data,
-    error,
-    loading,
-    reload: () => {
-      setLoading(true)
-      setVersion((value) => value + 1)
-    },
+    data: ready ? data : null,
+    error: failed ? error : null,
+    loading: Boolean(path) && !ready && !failed,
+    reload: () => setVersion((value) => value + 1),
   }
 }

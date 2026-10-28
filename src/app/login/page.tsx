@@ -4,6 +4,7 @@ import { Eye, EyeOff } from "lucide-react"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { api } from "@/lib/client"
+import { Mark } from "@/components/mark"
 import { Button, ErrorNote } from "@/components/ui"
 
 export default function LoginPage() {
@@ -16,24 +17,23 @@ export default function LoginPage() {
 
   return (
     <main className="grid min-h-screen lg:grid-cols-2">
-      <section className="relative hidden overflow-hidden bg-[#143026] text-[#e7f3ec] lg:flex lg:flex-col lg:justify-between lg:p-12">
-        <svg className="absolute left-0 top-0 h-[58%] w-full opacity-50" viewBox="0 0 640 520" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden>
-          <rect x="80" y="70" width="280" height="520" />
-          <rect x="80" y="70" width="130" height="180" />
-          <rect x="210" y="70" width="150" height="180" />
-          <rect x="80" y="250" width="280" height="160" />
-          <rect x="80" y="410" width="140" height="180" />
-          <rect x="220" y="410" width="140" height="180" />
-          <path d="M400 120 H560 V640 H400 Z" />
-          <path d="M400 120 H480 V300 H400 Z M480 120 H560 V300 H480 Z" />
-          <path d="M400 300 H560 V640 H400 Z" />
+      <section className="relative hidden overflow-hidden bg-accent-subtle text-ink lg:flex lg:flex-col lg:justify-between lg:p-12">
+        <svg className="pointer-events-none absolute bottom-16 left-8 h-56 w-[78%]" viewBox="0 0 520 220" aria-hidden>
+          <rect x="24" y="70" width="70" height="150" rx="4" fill="#FFD02F" />
+          <rect x="108" y="28" width="86" height="192" rx="4" fill="#C9B8FF" />
+          <rect x="208" y="96" width="120" height="124" rx="4" fill="#D8F56A" />
+          <rect x="342" y="48" width="64" height="172" rx="4" fill="#FF927D" />
+          <rect x="418" y="112" width="78" height="108" rx="4" fill="#BDEFD8" />
         </svg>
-        <p className="relative text-xs font-semibold tracking-[0.22em]">DOMYN</p>
-        <div className="relative max-w-sm">
-          <h1 className="text-3xl font-semibold leading-tight">Every building. One operational view.</h1>
-          <p className="mt-4 text-sm text-[#e7f3ec]/80">Satisfaction, complaints, coverage, and device health in one floor-level workspace.</p>
+        <div className="relative flex items-center gap-2">
+          <Mark />
+          <p className="text-xs font-semibold tracking-[0.22em]">DOMYN</p>
         </div>
-        <p className="relative text-xs tracking-wide text-[#e7f3ec]/70">Building operations</p>
+        <div className="relative max-w-sm">
+          <h1 className="text-4xl font-semibold leading-tight tracking-tight">One building. One operational view.</h1>
+          <p className="mt-4 text-sm text-ink/80">Complaints, satisfaction, and coverage for the floors you operate.</p>
+        </div>
+        <p className="relative text-xs tracking-wide text-ink/70">Building operations</p>
       </section>
       <section className="flex items-center justify-center bg-canvas px-4 py-10">
         <form
@@ -43,8 +43,8 @@ export default function LoginPage() {
             setPending(true)
             setError(null)
             try {
-              await api("/api/auth", { method: "POST", body: JSON.stringify({ email, password }) })
-              router.push("/overview")
+              const session = await api<{ roleKey?: string }>("/api/auth", { method: "POST", body: JSON.stringify({ email, password }) })
+              router.push(session.roleKey === "STAFF" ? "/tickets?mine=1" : "/overview")
               router.refresh()
             } catch (reason) {
               setError(reason instanceof Error ? reason.message : "Sign-in failed. Check the connection and try again.")
@@ -53,7 +53,7 @@ export default function LoginPage() {
             }
           }}
         >
-          <p className="text-xs font-semibold tracking-[0.16em] text-accent lg:hidden">DOMYN</p>
+          <div className="flex items-center gap-2 lg:hidden"><Mark className="h-6 w-6" /><p className="text-xs font-semibold tracking-[0.16em]">DOMYN</p></div>
           <h2 className="mt-2 text-2xl font-semibold">Sign in</h2>
           <p className="mt-1 text-sm text-muted">Use your work email. Public survey tablets do not use this page.</p>
           <label className="field mt-6"><span>Work email</span><input className="control" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
@@ -68,7 +68,7 @@ export default function LoginPage() {
           </label>
           {error ? <div className="mt-3"><ErrorNote message={error} /></div> : null}
           <div className="mt-5"><Button type="submit" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</Button></div>
-          <a className="mt-4 inline-block text-sm text-accent" href="/forgot">Forgot password</a>
+          <a className="mt-4 inline-block text-sm font-medium underline decoration-line underline-offset-2" href="/forgot">Forgot password</a>
         </form>
       </section>
     </main>

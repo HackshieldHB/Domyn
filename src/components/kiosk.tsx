@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { openDB, type DBSchema } from "idb"
+import { Mark } from "@/components/mark"
 
 type Reason = { code: string; label: string; allowFreeText: boolean; freeTextRequired: boolean }
 type Config = {
@@ -33,11 +34,11 @@ interface KioskDb extends DBSchema {
 }
 
 const RATINGS = [
-  ["1", "Very dissatisfied"],
-  ["2", "Dissatisfied"],
-  ["3", "Neutral"],
-  ["4", "Satisfied"],
-  ["5", "Very satisfied"],
+  ["1", "😞", "Tidak puas"],
+  ["2", "🙁", "Kurang puas"],
+  ["3", "😐", "Cukup puas"],
+  ["4", "🙂", "Puas"],
+  ["5", "😄", "Sangat puas"],
 ] as const
 
 export function Kiosk({ code }: { code: string }) {
@@ -48,7 +49,7 @@ export function Kiosk({ code }: { code: string }) {
   const [rating, setRating] = useState<number | null>(null)
   const [reasons, setReasons] = useState<string[]>([])
   const [other, setOther] = useState("")
-  const [phase, setPhase] = useState<"form" | "reasons" | "thanks">("form")
+  const [phase, setPhase] = useState<"category" | "rating" | "reasons" | "hold" | "thanks">("category")
   const [pending, setPending] = useState(0)
   const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine))
   const [syncNote, setSyncNote] = useState("Ready")
@@ -56,6 +57,7 @@ export function Kiosk({ code }: { code: string }) {
   const [pin, setPin] = useState("")
   const [pinError, setPinError] = useState<string | null>(null)
   const lock = useRef(false)
+  const press = useRef<number | null>(null)
 
   const refreshCount = useCallback(async () => {
     const db = await dbOpen()
@@ -151,7 +153,7 @@ export function Kiosk({ code }: { code: string }) {
     setRating(null)
     setReasons([])
     setOther("")
-    setPhase("form")
+    setPhase("category")
   }
 
   useEffect(() => {
@@ -173,7 +175,7 @@ export function Kiosk({ code }: { code: string }) {
     return () => window.removeEventListener("popstate", onPop)
   }, [])
 
-  async function submit(nextRating = rating, nextReasons = reasons) {
+  const submit = useCallback(async (nextRating: number | null = rating, nextReasons: string[] = reasons) => {
     if (!config || !category || !nextRating || lock.current) return
     if (nextRating <= config.negativeMaxRating && nextReasons.length === 0) {
       setPhase("reasons")
@@ -198,76 +200,102 @@ export function Kiosk({ code }: { code: string }) {
     setPhase("thanks")
     lock.current = false
     void sync()
-  }
+  }, [category, config, other, rating, reasons, refreshCount, sync])
+
+  useEffect(() => {
+    if (phase !== "hold" || rating == null) return
+    const score = rating
+    const timer = window.setTimeout(() => { void submit(score, []) }, 4000)
+    return () => window.clearTimeout(timer)
+  }, [phase, rating, submit])
 
   if (setupError && !config) {
-    return <main className="grid min-h-screen place-items-center bg-white p-8 text-center"><div><p className="text-xs tracking-[0.16em] text-accent">DOMYN</p><h1 className="mt-3 text-2xl font-semibold">This tablet is not ready</h1><p className="mt-2 text-muted">{setupError}</p></div></main>
+    return <main className="grid min-h-screen place-items-center bg-white p-8 text-center"><div><p className="text-xs tracking-[0.16em]">DOMYN</p><h1 className="mt-3 text-2xl font-semibold">This tablet is not ready</h1><p className="mt-2 text-muted">{setupError}</p></div></main>
   }
   if (!config) return <main className="grid min-h-screen place-items-center text-muted">Loading survey…</main>
 
   return (
-    <main className="flex min-h-screen flex-col bg-[#f6f5f1] text-[#17241c]">
-      <header className="border-b border-[#d9d6cc] px-8 py-6">
-        <p className="text-xs font-semibold tracking-[0.22em] text-[#1c6b43]">DOMYN</p>
+    <main className="flex min-h-screen flex-col bg-white text-ink">
+      <header className="border-b border-line px-8 py-6">
+        <button
+          type="button"
+          className="flex items-center gap-2"
+          aria-label="DOMYN"
+          onPointerDown={() => { press.current = window.setTimeout(() => { setPinOpen(true); setPinError(null) }, 700) }}
+          onPointerUp={() => { if (press.current) window.clearTimeout(press.current) }}
+          onPointerLeave={() => { if (press.current) window.clearTimeout(press.current) }}
+          onContextMenu={(event) => event.preventDefault()}
+        >
+          <Mark />
+          <p className="text-xs font-semibold tracking-[0.22em]">DOMYN</p>
+        </button>
         <h1 className="mt-2 text-2xl font-semibold">{config.buildingName}</h1>
         <p className="text-lg">{config.locationName}</p>
         <p className="text-sm text-muted">{config.floorName}</p>
+        <button type="button" className="sr-only" onClick={() => { setPinOpen(true); setPinError(null) }}>Staff access</button>
       </header>
       <section className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-8">
         {phase === "thanks" ? (
           <div className="grid flex-1 place-items-center text-center">
+            <h2 className="text-4xl font-semibold tracking-tight">{config.thankYou}</h2>
+          </div>
+        ) : phase === "hold" ? (
+          <div className="grid flex-1 place-items-center text-center">
             <div>
-              <h2 className="text-4xl font-semibold tracking-tight">{config.thankYou}</h2>
+              <p className="text-sm text-muted">Sebentar lagi terkirim</p>
+              <h2 className="mt-2 text-4xl font-semibold tracking-tight">{RATINGS.find(([value]) => Number(value) === rating)?.[1]} {RATINGS.find(([value]) => Number(value) === rating)?.[2]}</h2>
+              <button type="button" className="mt-6 h-14 rounded-xl border border-line-strong bg-white px-8 text-lg" onClick={() => { setRating(null); setPhase("rating") }}>Batalkan</button>
             </div>
           </div>
         ) : phase === "reasons" ? (
           <div>
-            <h2 className="text-3xl font-semibold">What should we improve?</h2>
-            <p className="mt-1 text-muted">Select every reason that applies.</p>
+            <h2 className="text-3xl font-semibold">Apa yang perlu diperbaiki?</h2>
+            <p className="mt-1 text-muted">Pilih semua yang sesuai.</p>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               {config.reasons.map((reason) => {
                 const selected = reasons.includes(reason.code)
                 return (
-                  <button key={reason.code} type="button" aria-pressed={selected} className={`min-h-20 border px-4 text-left text-lg ${selected ? "border-[#1c6b43] bg-[#e7f3ec]" : "border-[#d9d6cc] bg-white"}`} onClick={() => setReasons((current) => selected ? current.filter((code) => code !== reason.code) : [...current, reason.code])}>
+                  <button key={reason.code} type="button" aria-pressed={selected} className={`min-h-20 rounded-2xl border px-4 text-left text-lg ${selected ? "border-ink bg-accent" : "border-line-strong bg-white"}`} onClick={() => setReasons((current) => selected ? current.filter((code) => code !== reason.code) : [...current, reason.code])}>
                     {reason.label}
                   </button>
                 )
               })}
             </div>
-            {reasons.includes("OTHER") ? <label className="field mt-4"><span>Other details {config.reasons.find((reason) => reason.code === "OTHER")?.freeTextRequired ? "" : "(optional)"}</span><textarea className="control" value={other} onChange={(event) => setOther(event.target.value)} maxLength={500} /></label> : null}
+            {reasons.includes("OTHER") ? <label className="field mt-4"><span>Keterangan lain {config.reasons.find((reason) => reason.code === "OTHER")?.freeTextRequired ? "" : "(tidak wajib)"}</span><textarea className="control" value={other} onChange={(event) => setOther(event.target.value)} maxLength={500} /></label> : null}
             <div className="mt-5 flex gap-2">
-              <button type="button" className="h-14 border border-[#d9d6cc] bg-white px-5 text-lg" onClick={() => setPhase("form")}>Back</button>
-              <button type="button" className="h-14 flex-1 bg-[#1c6b43] text-lg text-white disabled:opacity-50" disabled={!reasons.length} onClick={() => void submit()}>Submit feedback</button>
+              <button type="button" className="h-14 rounded-xl border border-line-strong bg-white px-5 text-lg" onClick={() => setPhase("rating")}>Kembali</button>
+              <button type="button" className="h-14 flex-1 rounded-xl bg-accent text-lg text-ink disabled:opacity-50" disabled={!reasons.length} onClick={() => void submit()}>Kirim</button>
             </div>
           </div>
-        ) : (
+        ) : phase === "rating" ? (
           <div>
             <h2 className="text-3xl font-semibold tracking-tight">{config.question}</h2>
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              {(["MALE", "FEMALE"] as const).map((value) => (
-                <button key={value} type="button" className={`min-h-24 border text-2xl font-medium ${category === value ? "border-[#1c6b43] bg-[#e7f3ec]" : "border-[#d9d6cc] bg-white"}`} onClick={() => setCategory(value)}>
-                  {value === "MALE" ? "Male restroom" : "Female restroom"}
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
+              {RATINGS.map(([value, emoji, label]) => (
+                <button key={value} type="button" aria-label={`${label}, ${value} dari 5`} className={`flex min-h-44 flex-col items-center justify-center rounded-2xl border border-line-strong px-2 text-center ${ratingFill(value)}`} onClick={() => { const next = Number(value); setRating(next); if (next > config.negativeMaxRating) setPhase("hold"); else setPhase("reasons") }}>
+                  <span className="text-5xl" aria-hidden>{emoji}</span>
+                  <span className="mt-2 text-sm font-medium leading-tight">{label}</span>
                 </button>
               ))}
             </div>
-            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
-              {RATINGS.map(([value, label]) => (
-                <button key={value} type="button" disabled={!category} aria-label={`${label}, ${value} of 5`} className={`flex min-h-44 flex-col items-center justify-center border px-2 text-center disabled:opacity-40 ${rating === Number(value) ? "border-[#1c6b43] bg-[#e7f3ec]" : "border-[#d9d6cc] bg-white"}`} onClick={() => { const next = Number(value); setRating(next); if (next > config.negativeMaxRating) void submit(next, []) ; else setPhase("reasons") }}>
-                  <span className="text-5xl font-semibold tabular-nums">{value}</span>
-                  <span className="mt-2 text-sm leading-tight text-muted">{label}</span>
+            <button type="button" className="mt-5 h-14 rounded-xl border border-line-strong bg-white px-5 text-lg" onClick={() => { setCategory(null); setPhase("category") }}>Kembali</button>
+          </div>
+        ) : (
+          <div>
+            <h2 className="text-3xl font-semibold tracking-tight">Toilet yang mana?</h2>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              {(["MALE", "FEMALE"] as const).map((value) => (
+                <button key={value} type="button" className="min-h-28 rounded-2xl border border-line-strong bg-white text-2xl font-medium" onClick={() => { setCategory(value); setPhase("rating") }}>
+                  {value === "MALE" ? "Toilet pria" : "Toilet wanita"}
                 </button>
               ))}
             </div>
           </div>
         )}
       </section>
-      <footer className="flex items-center justify-between border-t border-line px-4 py-3 text-xs text-muted">
-        <span>{online ? syncNote : "Offline — feedback is saved on this tablet"}{pending ? ` · ${pending} waiting` : ""}</span>
-        <button type="button" className="text-muted" onClick={() => { setPinOpen(true); setPinError(null) }}>Staff access</button>
-      </footer>
       {pinOpen ? (
-        <div className="fixed inset-0 grid place-items-center bg-[#143026]/70 p-4">
-          <form className="w-full max-w-sm border border-[#d9d6cc] bg-white p-5" onSubmit={async (event) => {
+        <div className="fixed inset-0 grid place-items-center bg-[#252525]/45 p-4">
+          <form className="w-full max-w-sm rounded-xl border border-line bg-white p-5" onSubmit={async (event) => {
             event.preventDefault()
             const response = await fetch("/api/public?action=unlock", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ deviceCode: code, pin }) })
             const body = await response.json()
@@ -276,17 +304,25 @@ export function Kiosk({ code }: { code: string }) {
           }}>
             <h2 className="font-semibold">Staff access</h2>
             <p className="mt-1 text-sm text-muted">Enter the tablet PIN to leave the survey.</p>
+            <p className="mt-2 text-sm text-muted">{online ? syncNote : "Offline — feedback is saved on this tablet"}{pending ? ` · ${pending} waiting` : ""}</p>
             <input className="control mt-3 w-full" inputMode="numeric" type="password" value={pin} onChange={(event) => setPin(event.target.value)} aria-label="Tablet PIN" />
             {pinError ? <p className="mt-2 text-sm text-danger">{pinError}</p> : null}
             <div className="mt-3 flex justify-end gap-2">
               <button type="button" className="h-9 px-3" onClick={() => setPinOpen(false)}>Cancel</button>
-              <button className="h-9 rounded-md bg-accent px-3 text-white" type="submit">Continue</button>
+              <button className="h-9 rounded-md bg-accent px-3 text-ink" type="submit">Continue</button>
             </div>
           </form>
         </div>
       ) : null}
     </main>
   )
+}
+
+function ratingFill(value: string) {
+  if (value === "1") return "bg-coral-soft"
+  if (value === "2") return "bg-peach"
+  if (value === "3") return "bg-accent-soft"
+  return "bg-lime-soft"
 }
 
 function toPayload(item: QueueItem) {

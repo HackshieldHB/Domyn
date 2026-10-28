@@ -23,12 +23,15 @@ const LOCATIONS = [
 ] as const
 
 const REASONS = [
-  ["ODOR", "Unpleasant restroom odor.", false],
-  ["FLOOR", "Wet or slippery floor.", false],
-  ["TISSUE", "Tissue or toilet paper unavailable.", false],
-  ["STAFF", "Staff not friendly.", false],
-  ["TRASH", "Trash bin full.", false],
-  ["OTHER", "Other issue.", true],
+  ["ODOR", "Bau tidak sedap", false],
+  ["FLOOR", "Lantai basah atau licin", false],
+  ["TISSUE", "Tisu habis", false],
+  ["SOAP", "Sabun habis", false],
+  ["DRYER", "Pengering tangan tidak berfungsi", false],
+  ["WATER", "Air tidak mengalir", false],
+  ["STAFF", "Petugas kurang ramah", false],
+  ["TRASH", "Tempat sampah penuh", false],
+  ["OTHER", "Lainnya", true],
 ] as const
 
 const DECISIONS = [
@@ -45,6 +48,7 @@ const DECISIONS = [
   ["D11", "Tablet model and specification", "Not selected. No model is hardcoded as approved.", "TLT procurement"],
   ["D12", "Power, Wi-Fi, and installation readiness", "Seeded from the proposed site table and editable by administrators.", "TLT facilities"],
   ["D13", "Retention, availability, backup, and recovery", "Not committed. No uptime or RPO/RTO figure is claimed.", "TLT IT"],
+  ["D14", "Field controller connection", "No live points until a gateway is approved. Equipment, alarms, maintenance, meters, and inspections are operator records.", "TLT IT"],
 ]
 
 async function main() {
@@ -144,8 +148,8 @@ async function main() {
   const settings = [
     ["app.timezone", TIMEZONE, "Display timezone. Storage remains UTC."],
     ["app.dataLabel", "Development seed data", "Banner shown while demonstration records are loaded."],
-    ["survey.question", "How satisfied are you with this restroom?", "Pending approval of the public wording."],
-    ["survey.thankYou", "Thank you. Your feedback helps us improve this restroom.", "Pending approval."],
+    ["survey.question", "Seberapa puas Anda dengan toilet ini?", "Pending approval of the public wording."],
+    ["survey.thankYou", "Terima kasih. Masukan Anda membantu kami memperbaiki toilet ini.", "Pending approval."],
     ["survey.inactivitySeconds", 45, "Kiosk reset delay."],
     ["survey.negativeMaxRating", 3, "Ratings at or below this value can open a complaint."],
     ["ticket.policy", "PER_SUBMISSION", "Provisional development default, not an approved TLT rule."],

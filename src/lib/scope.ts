@@ -28,6 +28,26 @@ export async function accessibleLocationFilter(actor: Actor): Promise<Prisma.Res
   return { OR: or }
 }
 
+export async function accessibleBuildingWhere(actor: Actor): Promise<Prisma.BuildingWhereInput> {
+  if (actor.roleKey === "ADMIN") return {}
+  if (actor.roleKey === "MANAGEMENT" && actor.areaAccess.length === 0) return {}
+  const locations = await prisma.restroomLocation.findMany({
+    where: await accessibleLocationFilter(actor),
+    select: { floor: { select: { buildingId: true } } },
+  })
+  const ids = new Set<string>()
+  for (const access of actor.areaAccess) if (access.buildingId) ids.add(access.buildingId)
+  for (const location of locations) ids.add(location.floor.buildingId)
+  if (!ids.size) return { id: { in: [] } }
+  return { id: { in: [...ids] } }
+}
+
+export async function assertBuildingAccess(actor: Actor, buildingId: string) {
+  const where = await accessibleBuildingWhere(actor)
+  const count = await prisma.building.count({ where: { AND: [{ id: buildingId }, where] } })
+  if (!count) throw new AppError(403, "FORBIDDEN", "You do not have access to this building.")
+}
+
 export async function assertLocationAccess(actor: Actor, locationId: string) {
   const where = await accessibleLocationFilter(actor)
   const count = await prisma.restroomLocation.count({ where: { AND: [{ id: locationId }, where] } })

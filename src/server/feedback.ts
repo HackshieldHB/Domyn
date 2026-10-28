@@ -152,6 +152,7 @@ export async function listFeedback(actor: Actor, filters: {
   deviceId?: string
   reasonId?: string
   rating?: number
+  maxRating?: number
   q?: string
   page: number
   pageSize: number
@@ -168,6 +169,7 @@ export async function listFeedback(actor: Actor, filters: {
       filters.category ? { restroomCategory: filters.category } : {},
       filters.deviceId ? { deviceId: filters.deviceId } : {},
       filters.rating ? { rating: filters.rating } : {},
+      filters.maxRating ? { rating: { lte: filters.maxRating } } : {},
       filters.reasonId ? { reasons: { some: { reasonId: filters.reasonId } } } : {},
     ],
   }
